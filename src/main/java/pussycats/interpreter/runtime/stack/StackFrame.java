@@ -1,4 +1,6 @@
-package pussycats.interpreter.runtime;
+package pussycats.interpreter.runtime.stack;
+
+import pussycats.interpreter.runtime.cell.Cell;
 
 import java.util.HashMap;
 import java.util.Map;

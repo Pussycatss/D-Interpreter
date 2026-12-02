@@ -1,4 +1,4 @@
-package pussycats.interpreter.runtime;
+package pussycats.interpreter.runtime.cell;
 
 import java.util.Iterator;
 import java.util.List;

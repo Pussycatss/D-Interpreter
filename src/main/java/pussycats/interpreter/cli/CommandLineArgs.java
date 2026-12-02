@@ -12,10 +12,10 @@ import pussycats.interpreter.parser.Parser;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
 import picocli.CommandLine.Parameters;
-import pussycats.interpreter.runtime.CallStackFrame;
+import pussycats.interpreter.runtime.stack.CallStackFrame;
 import pussycats.interpreter.runtime.Interpreter;
-import pussycats.interpreter.runtime.InterpretationException;
-import pussycats.interpreter.runtime.ModuleLoadException;
+import pussycats.interpreter.runtime.error.InterpretationException;
+import pussycats.interpreter.runtime.error.ModuleLoadException;
 import pussycats.interpreter.semantic.Optimizer;
 import pussycats.interpreter.semantic.Analyzer;
 

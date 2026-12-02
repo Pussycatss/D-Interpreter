@@ -11,8 +11,8 @@ import pussycats.interpreter.lexer.Lexer;
 import pussycats.interpreter.lexer.LexerException;
 import pussycats.interpreter.lexer.Token;
 import pussycats.interpreter.parser.Parser;
-import pussycats.interpreter.runtime.ModuleLoadException;
-import pussycats.interpreter.runtime.ModuleLoader;
+import pussycats.interpreter.runtime.error.ModuleLoadException;
+import pussycats.interpreter.runtime.module.ModuleLoader;
 import pussycats.interpreter.semantic.Analyzer;
 import pussycats.interpreter.semantic.Optimizer;
 

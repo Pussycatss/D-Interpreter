@@ -1,4 +1,4 @@
-package pussycats.interpreter.runtime;
+package pussycats.interpreter.runtime.cell;
 
 import pussycats.interpreter.SourceLocation;
 
@@ -28,9 +28,9 @@ public record ArrayCell(List<Cell> elements) implements Iterable<Cell> {
         return elements.iterator();
     }
 
-    void growTo(int newSize, SourceLocation loc) {
+    public void growTo(int newSize) {
         while (elements.size() < newSize) {
-            elements.add(new MutableCell(null, loc));
+            elements.add(new MutableCell(null));
         }
     }
 }

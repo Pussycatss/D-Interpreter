@@ -1,6 +1,6 @@
 package pussycats.interpreter.error;
 
-import pussycats.interpreter.runtime.CallStackFrame;
+import pussycats.interpreter.runtime.stack.CallStackFrame;
 
 import java.nio.file.Paths;
 import java.util.List;

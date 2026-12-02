@@ -1,14 +1,10 @@
-package pussycats.interpreter.runtime;
-
-import pussycats.interpreter.SourceLocation;
+package pussycats.interpreter.runtime.cell;
 
 public final class MutableCell implements Cell {
     private Object value;
-    private final SourceLocation loc;
 
-    public MutableCell(Object value, SourceLocation loc) {
+    public MutableCell(Object value) {
         this.value = value;
-        this.loc = loc;
     }
 
     @Override
@@ -28,9 +24,5 @@ public final class MutableCell implements Cell {
 
     public Object value() {
         return value;
-    }
-
-    public SourceLocation loc() {
-        return loc;
     }
 }

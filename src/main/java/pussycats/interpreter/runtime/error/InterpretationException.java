@@ -1,7 +1,8 @@
-package pussycats.interpreter.runtime;
+package pussycats.interpreter.runtime.error;
 
 import pussycats.interpreter.InterpreterException;
 import pussycats.interpreter.SourceSpan;
+import pussycats.interpreter.runtime.stack.CallStackFrame;
 
 import java.util.List;
 

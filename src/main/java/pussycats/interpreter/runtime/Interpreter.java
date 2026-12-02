@@ -5,13 +5,19 @@ import pussycats.interpreter.ast.Node;
 import pussycats.interpreter.SourceLocation;
 import pussycats.interpreter.ast.Statement;
 import pussycats.interpreter.lexer.TokenType;
+import pussycats.interpreter.runtime.cell.*;
+import pussycats.interpreter.runtime.error.InterpretationException;
+import pussycats.interpreter.runtime.error.ModuleLoadException;
+import pussycats.interpreter.runtime.module.ModuleLoader;
+import pussycats.interpreter.runtime.module.ModulePathResolver;
+import pussycats.interpreter.runtime.signal.Signal;
+import pussycats.interpreter.runtime.stack.CallStackFrame;
+import pussycats.interpreter.runtime.stack.StackFrame;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.math.MathContext;
-import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.*;
 
 public class Interpreter {
@@ -30,7 +36,8 @@ public class Interpreter {
         this.globalFrame = new StackFrame();
         this.currentFrame = globalFrame;
         this.executionContexts = new ArrayDeque<>();
-        this.executionContexts.addLast(new ExecutionContext("<module>", captureSourceName(filename), null));
+        this.executionContexts.addLast(
+                new ExecutionContext("<module>", ModulePathResolver.captureSourceName(filename), null));
         this.moduleLoader = Objects.requireNonNull(moduleLoader);
     }
 
@@ -66,11 +73,11 @@ public class Interpreter {
     // Type-specific interpretation methods
     private Object interpretExpression(Expression expr) {
         return switch (expr) {
-            case Expression.IntLit i          -> new ImmutableCell(i.value(), i.loc());
-            case Expression.RealLit r         -> new ImmutableCell(r.value(), r.loc());
-            case Expression.StringLit s       -> new ImmutableCell(s.value(), s.loc());
-            case Expression.BoolLit b         -> new ImmutableCell(b.value(), b.loc());
-            case Expression.NoneLit n         -> new ImmutableCell(null, n.loc());
+            case Expression.IntLit i          -> new ImmutableCell(i.value());
+            case Expression.RealLit r         -> new ImmutableCell(r.value());
+            case Expression.StringLit s       -> new ImmutableCell(s.value());
+            case Expression.BoolLit b         -> new ImmutableCell(b.value());
+            case Expression.NoneLit _         -> new ImmutableCell(null);
             case Expression.Ident id          -> getVariable(id);
             case Expression.Index idx         -> interpretIndex(idx);
             case Expression.Field fld         -> interpretField(fld);
@@ -99,7 +106,7 @@ public class Interpreter {
         }
         int i = evaluateIndex(idx);
         if (i > arr.size()) {
-            arr.growTo(i, idx.loc());
+            arr.growTo(i);
         }
         return arr.get(i - 1);
     }
@@ -146,7 +153,7 @@ public class Interpreter {
         List<Cell> argCells = new ArrayList<>(params.size());
         for (Expression arg : c.args()) {
             Cell argValue = evaluate(arg);
-            argCells.add(new MutableCell(argValue.get(), arg.loc()));
+            argCells.add(new MutableCell(argValue.get()));
         }
         StackFrame previous = currentFrame;
         currentFrame = new StackFrame(closure);
@@ -162,10 +169,10 @@ public class Interpreter {
             }
             Object result = interpretNode(body);
             if (result instanceof Signal.ReturnSignal(Cell valueCell, SourceLocation _)) {
-                return new ImmutableCell(valueCell.get(), c.loc());
+                return new ImmutableCell(valueCell.get());
             }
             Object raw = (result instanceof Cell cell) ? cell.get() : result;
-            return new ImmutableCell(raw, c.loc());
+            return new ImmutableCell(raw);
         } finally {
             popContext();
             currentFrame = previous;
@@ -193,7 +200,7 @@ public class Interpreter {
             };
             default -> fail(u, "Unknown unary operator");
         };
-        return new ImmutableCell(result, u.loc());
+        return new ImmutableCell(result);
     }
 
     private Object interpretBinary(Expression.Binary b) {
@@ -205,10 +212,10 @@ public class Interpreter {
                 return fail(b, "Cannot apply " + b.op() + " to these types");
             }
             if (b.op() == TokenType.AND && !lb) {
-                return new ImmutableCell(Boolean.FALSE, b.loc());
+                return new ImmutableCell(Boolean.FALSE);
             }
             if (b.op() == TokenType.OR && lb) {
-                return new ImmutableCell(Boolean.TRUE, b.loc());
+                return new ImmutableCell(Boolean.TRUE);
             }
         }
 
@@ -223,7 +230,7 @@ public class Interpreter {
             case AND, OR, XOR -> logic(b, left, right);
             default -> fail(b, "Unknown binary operator");
         };
-        return new ImmutableCell(result, b.loc());
+        return new ImmutableCell(result);
     }
 
     private Object arithmetic(Expression.Binary b, Object left, Object right) {
@@ -352,16 +359,16 @@ public class Interpreter {
             case TUPLE  -> target instanceof TupleCell;
             case FUNC   -> target instanceof FunctionCell;
         };
-        return new ImmutableCell(result, c.loc());
+        return new ImmutableCell(result);
     }
 
     private Object interpretArrayLit(Expression.ArrayLit arr) {
         List<Cell> elements = new ArrayList<>(arr.elements().size());
         for (Expression elem : arr.elements()) {
             Cell elemCell = evaluate(elem);
-            elements.add(new MutableCell(elemCell.get(), elem.loc()));
+            elements.add(new MutableCell(elemCell.get()));
         }
-        return new ImmutableCell(new ArrayCell(elements), arr.loc());
+        return new ImmutableCell(new ArrayCell(elements));
     }
 
     private Object interpretTupleLit(Expression.TupleLit t) {
@@ -370,9 +377,9 @@ public class Interpreter {
             Cell cell = evaluate(entry.value());
             entries.add(new TupleCell.Entry(
                     entry.name(),
-                    new MutableCell(cell.get(), entry.value().loc())));
+                    new MutableCell(cell.get())));
         }
-        return new ImmutableCell(new TupleCell(entries), t.loc());
+        return new ImmutableCell(new TupleCell(entries));
     }
 
     private Object interpretFuncLit(Expression.FuncLit f) {
@@ -382,7 +389,7 @@ public class Interpreter {
     private Object interpretFuncLit(Expression.FuncLit f, String name) {
         StackFrame closure = currentFrame;
         String definingSource = currentContext().sourceName();
-        return new ImmutableCell(new FunctionCell(name, f.params(), f.body(), closure, definingSource), f.loc());
+        return new ImmutableCell(new FunctionCell(name, f.params(), f.body(), closure, definingSource));
     }
 
     private Object interpretStatement(Statement stmt) {
@@ -410,7 +417,6 @@ public class Interpreter {
         }
 
         Object value = null;
-        SourceLocation valueLoc = vd.loc();
         if (vd.init() != null) {
             Cell initCell;
             if (vd.init() instanceof Expression.FuncLit f) {
@@ -419,18 +425,17 @@ public class Interpreter {
                 initCell = evaluate(vd.init());
             }
             value = initCell.get();
-            valueLoc = vd.init().loc();
         }
 
-        frame.setVariable(vd.name(), new MutableCell(value, valueLoc));
-        return new ImmutableCell(null, vd.loc());
+        frame.setVariable(vd.name(), new MutableCell(value));
+        return null;
     }
 
     private Object interpretVarDeclGroup(Statement.VarDeclGroup vg) {
         for (Statement.VarDecl vd : vg.decls()) {
             interpretVarDecl(vd);
         }
-        return new ImmutableCell(null, vg.loc());
+        return null;
     }
 
     private Object interpretAssign(Statement.Assign a) {
@@ -456,7 +461,7 @@ public class Interpreter {
         }
         int i = evaluateIndex(idx);
         if (i > arr.size()) {
-            arr.growTo(i, idx.loc());
+            arr.growTo(i);
         }
         return arr.get(i - 1);
     }
@@ -502,52 +507,10 @@ public class Interpreter {
         StringJoiner sj = new StringJoiner(" ");
         for (Expression expr : values) {
             Cell cell = evaluate(expr);
-            sj.add(formatValue(cell.get(), new IdentityHashMap<>()));
+            sj.add(CellFormatter.format(cell.get()));
         }
         System.out.println(sj);
         return null;
-    }
-
-    private String formatValue(Object value, IdentityHashMap<Object, Boolean> active) {
-        return switch (value) {
-            case null -> "none";
-            case FunctionCell _ -> "<function>";
-            case ArrayCell arr -> {
-                if (active.containsKey(arr)) {
-                    yield "<cycle>";
-                }
-                active.put(arr, Boolean.TRUE);
-                try {
-                    StringJoiner sj = new StringJoiner(", ", "[", "]");
-                    for (Cell cell : arr.elements()) {
-                        sj.add(formatValue(cell.get(), active));
-                    }
-                    yield sj.toString();
-                } finally {
-                    active.remove(arr);
-                }
-            }
-            case TupleCell tuple -> {
-                if (active.containsKey(tuple)) {
-                    yield "<cycle>";
-                }
-                active.put(tuple, Boolean.TRUE);
-                try {
-                    StringJoiner sj = new StringJoiner(", ", "{", "}");
-                    for (TupleCell.Entry entry : tuple.entries()) {
-                        String v = formatValue(entry.cell().get(), active);
-                        sj.add(entry.name() == null
-                                ? v
-                                : entry.name() + " := " + v);
-                    }
-                    yield sj.toString();
-                } finally {
-                    active.remove(tuple);
-                }
-            }
-            case String s -> s;
-            default -> String.valueOf(value);
-        };
     }
 
     private Object interpretIfStatement(Statement.IfStatement i) {
@@ -611,7 +574,7 @@ public class Interpreter {
             StackFrame previous = currentFrame;
             currentFrame = new StackFrame(outer);
             try {
-                currentFrame.setVariable(f.var(), new MutableCell(i, f.loc()));
+                currentFrame.setVariable(f.var(), new MutableCell(i));
                 Object result = interpretBlock(f.body());
                 if (result instanceof Signal.ExitSignal) {
                     break;
@@ -645,7 +608,7 @@ public class Interpreter {
                     case TupleCell.Entry entry -> entry.cell().get();
                     default -> element;
                 };
-                currentFrame.setVariable(f.var(), new MutableCell(value, f.loc()));
+                currentFrame.setVariable(f.var(), new MutableCell(value));
 
                 Object result = interpretBlock(f.body());
                 if (result instanceof Signal.ExitSignal) break;
@@ -665,7 +628,7 @@ public class Interpreter {
         Expression value = r.value();
         SourceLocation loc = r.loc();
         if (value == null) {
-            return new Signal.ReturnSignal(new ImmutableCell(null, loc), loc);
+            return new Signal.ReturnSignal(new ImmutableCell(null), loc);
         }
 
         Cell valueCell = evaluate(value);
@@ -689,7 +652,7 @@ public class Interpreter {
     }
 
     private Object interpretImport(Statement.Import i) {
-        Path path = resolveModulePath(i.path());
+        Path path = ModulePathResolver.resolve(i.path(), currentContext().sourceName());
         StackFrame moduleFrame = modules.get(path);
         if (moduleFrame == null) {
             if (!loadingModules.add(path)) {
@@ -749,42 +712,6 @@ public class Interpreter {
             current.setVariable(name, imported);
         }
         return null;
-    }
-
-    private Path resolveModulePath(String rawPath) {
-        Path path = Paths.get(rawPath);
-        if (!path.isAbsolute()) {
-            String currentSource = currentContext().sourceName();
-            if (!currentSource.equals(CallStackFrame.UNKNOWN_SOURCE)) {
-                Path currentFile = Paths.get(currentSource);
-                Path parent = currentFile.getParent();
-                if (parent != null) {
-                    path = parent.resolve(path);
-                }
-            }
-        }
-        return path.toAbsolutePath().normalize();
-    }
-
-    static String captureSourceName(String raw) {
-        if (raw == null || raw.isEmpty()) {
-            return CallStackFrame.UNKNOWN_SOURCE;
-        }
-        if (raw.startsWith("<") && raw.endsWith(">")) {
-            return raw;
-        }
-        boolean windowsDrive = raw.length() >= 3
-                && Character.isLetter(raw.charAt(0))
-                && raw.charAt(1) == ':'
-                && (raw.charAt(2) == '\\' || raw.charAt(2) == '/');
-        if (!windowsDrive && raw.matches("^[A-Za-z][A-Za-z0-9+.-]*:.*")) {
-            return raw;
-        }
-        try {
-            return Paths.get(raw).toAbsolutePath().normalize().toString();
-        } catch (InvalidPathException e) {
-            return raw;
-        }
     }
 
     private record ExecutionContext(
