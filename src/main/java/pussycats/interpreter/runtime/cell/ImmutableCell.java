@@ -1,7 +1,5 @@
 package pussycats.interpreter.runtime.cell;
 
-import pussycats.interpreter.SourceLocation;
-
 public record ImmutableCell(Object value) implements Cell {
     @Override
     public Object get() {
