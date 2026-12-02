@@ -1,6 +1,7 @@
-package pussycats.interpreter.runtime;
+package pussycats.interpreter.runtime.signal;
 
 import pussycats.interpreter.SourceLocation;
+import pussycats.interpreter.runtime.cell.Cell;
 
 /**
  * Control-flow signals. These are NOT errors — they represent normal control

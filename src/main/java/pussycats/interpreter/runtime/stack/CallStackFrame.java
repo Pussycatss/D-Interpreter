@@ -1,4 +1,4 @@
-package pussycats.interpreter.runtime;
+package pussycats.interpreter.runtime.stack;
 
 import pussycats.interpreter.SourceSpan;
 

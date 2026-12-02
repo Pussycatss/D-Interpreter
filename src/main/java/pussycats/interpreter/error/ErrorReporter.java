@@ -3,7 +3,7 @@ package pussycats.interpreter.error;
 import pussycats.interpreter.SourceLocation;
 import pussycats.interpreter.SourceSpan;
 import pussycats.interpreter.lexer.LexerException;
-import pussycats.interpreter.runtime.InterpretationException;
+import pussycats.interpreter.runtime.error.InterpretationException;
 
 import java.util.ArrayList;
 import java.util.Collections;

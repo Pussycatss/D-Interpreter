@@ -5,6 +5,8 @@ import org.junit.jupiter.api.BeforeEach;
 import pussycats.interpreter.ast.Node;
 import pussycats.interpreter.lexer.Lexer;
 import pussycats.interpreter.parser.Parser;
+import pussycats.interpreter.runtime.error.InterpretationException;
+import pussycats.interpreter.runtime.module.ModuleLoader;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;

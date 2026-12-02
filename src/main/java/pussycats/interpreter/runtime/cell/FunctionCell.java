@@ -1,7 +1,8 @@
-package pussycats.interpreter.runtime;
+package pussycats.interpreter.runtime.cell;
 
 import pussycats.interpreter.ast.Expression;
 import pussycats.interpreter.ast.Node;
+import pussycats.interpreter.runtime.stack.StackFrame;
 
 import java.util.List;
 
