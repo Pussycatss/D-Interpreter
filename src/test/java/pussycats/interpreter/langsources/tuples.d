@@ -1,18 +1,29 @@
-var person := {name:="Bob", age:=48, nickname:="Robert Paulson"}
+// 1. Function returning a tuple
+var makePair := func(x, y) => {x + 1, y * 2}
+var pair := makePair(10, 5)
+print "makePair(10, 5) = ", pair          // {11, 10}
 
-// Access by name (dot notation)
-print "Name:", person.name
 
-// Access by position (starting from 1)
-print "Age (by index):", person.2
-print "Nickname (by index):", person.3
+// 2. Tuple returning a function
+var add := func(a, b) => a + b
+var sub := func(a, b) => a - b
+var ops := {add, sub}
 
-// Tuple concatenation (adding a new field)
-var extended := person + {phrase:="His name is Robert Paulson."}
+var f := ops.1
+print "ops.1(10, 3) = ", f(10, 3)         // 13
+print "ops.2(10, 3) = ", ops.2(10, 3)     // 7
 
-// The original tuple is unchanged
-print "Original nickname:", person.nickname
 
-// New tuple has the combined fields
-print "New phrase:", extended.phrase
-print "New tuple size (index 4):", extended.4
+// 3. Nested tuples with functions
+var makeMathBox := func(factor) => {
+    factor,
+    {
+        func(x) => x * factor,
+        func(x) => x + factor
+    }
+}
+
+var box := makeMathBox(5)
+var mulFn := box.2.1
+print "mulFn(10) = ", mulFn(10)           // 50
+print "box.2.2(10) = ", box.2.2(10)
