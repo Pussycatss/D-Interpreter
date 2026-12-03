@@ -1,22 +1,52 @@
-// Simple lambda
-var square := func(x) => x * x
-print "Square of 7:", square(7)
-
-// Lambda with multiple expressions (if using 'return' is allowed)
-var absolute := func(n) is
-    if n < 0 then
-        return -n
-    else
-        return n
+// 1. Closure with mutable state (Counter factory)
+var makeCounter := func(start, step) is
+    var count := start
+    return func() is
+        var current := count
+        count := count + step
+        return current
     end
 end
-print "Absolute of -5:", absolute(-5)
 
-// Higher-order: lambda that takes a lambda
-var apply_twice := func(f, val) => f(f(val))
-print "Double square of 3:", apply_twice(square, 3)
+var nextEven := makeCounter(0, 2)
+print "nextEven() #1 = ", nextEven()    // 0
+print "nextEven() #2 = ", nextEven()    // 2
+print "nextEven() #3 = ", nextEven()    // 4
 
-var f := func(n) is
-    if n < 0 => return -n
-    return n
+
+// 2. Currying & Partial Application (3 levels of nested closures)
+var volume := func(l) => func(w) => func(h) => l * w * h
+
+var baseArea := volume(5)(4)
+print "volume(5)(4)(3) = ", baseArea(3)   // 60
+print "volume(2)(3)(4) = ", volume(2)(3)(4) // 24
+
+
+// 3. Y-combinator / Anonymous recursion (Factorial without named function)
+var factorial := func(n) is
+    var helper := func(self, k) is
+        if k <= 1 => return 1
+        return k * self(self, k - 1)
+    end
+    return helper(helper, n)
 end
+
+print "factorial(5) = ", factorial(5)   // 120
+
+
+// 4. Higher-order function pipeline with branching & multiple lambdas
+var conditionalApply := func(pred, onTrue, onFalse) => func(x) is
+    if pred(x) then
+        return onTrue(x)
+    else
+        return onFalse(x)
+    end
+end
+
+var isPositive := func(x) => x > 0
+var double := func(x) => x * 2
+var negate := func(x) => -x
+
+var transform := conditionalApply(isPositive, double, negate)
+print "transform(7) = ", transform(7)     // 14
+print "transform(-4) = ", transform(-4)
